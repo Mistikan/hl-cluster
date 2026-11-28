@@ -29,9 +29,12 @@ data:
       exit 0
     fi
 
-    sed -i \
-      "/<alias name=\"ua-gpu-radeon-rx-7600\"/i\      <rom bar=\"on\" file=\"$rom\"/>" \
-      "$domain_xml"
+    # Хук вызывается несколько раз, часть вызовов получает уже изменённый XML.
+    if ! grep -q "file=\"$rom\"" "$domain_xml"; then
+      sed -i \
+        "/<alias name=\"ua-gpu-radeon-rx-7600\"/i\      <rom bar=\"on\" file=\"$rom\"/>" \
+        "$domain_xml"
+    fi
 
     if [ "$(grep -c "file=\"$rom\"" "$domain_xml")" -ne 1 ]; then
       echo "failed to attach $rom to Radeon RX 7600" >&2
@@ -43,7 +46,9 @@ data:
       sed -i 's|<domain |<domain xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" |' "$domain_xml"
     fi
     debugcon_args="    <qemu:arg value=\"-chardev\"/>\n    <qemu:arg value=\"file,id=ovmfdbg,path=$ovmf_log\"/>\n    <qemu:arg value=\"-device\"/>\n    <qemu:arg value=\"isa-debugcon,iobase=0x402,chardev=ovmfdbg\"/>"
-    if grep -q '<qemu:commandline>' "$domain_xml"; then
+    if grep -q 'isa-debugcon' "$domain_xml"; then
+      :
+    elif grep -q '<qemu:commandline>' "$domain_xml"; then
       sed -i "/<qemu:commandline>/a\\$debugcon_args" "$domain_xml"
     else
       sed -i "/<\/domain>/i\  <qemu:commandline>\n$debugcon_args\n  </qemu:commandline>" "$domain_xml"
