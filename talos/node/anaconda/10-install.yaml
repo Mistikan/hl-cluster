@@ -34,6 +34,10 @@ name: nfsd
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: vfio_pci
+# Без этого после остановки VM vfio-pci уводит простаивающую RX 7600 в D3cold,
+# из которого она не просыпается (config space = 0xff, libvirt: PCI header type 127).
+parameters:
+  - disable_idle_d3=1
 ---
 apiVersion: v1alpha1
 kind: PCIDriverRebindConfig

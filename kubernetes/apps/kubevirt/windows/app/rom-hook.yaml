@@ -8,10 +8,12 @@ data:
     #!/bin/sh
     set -eu
 
-    # nv33.rom - full rom - ubuntu screen
-    # nv33-pci.rom - pci only rom - black screen
+    # nv33.rom - full SPI flash dump (AA55AA55 header) - OVMF ignores it, picture only in OS
+    # nv33-pci.rom - option ROM (legacy + EFI GOP), extracted from nv33.rom at 0x40000
 
-    rom=/rom/nv33.rom
+    rom=/rom/nv33-pci.rom
+    ovmf_log=/var/run/kubevirt-private/ovmf-debug.log
+
     if [ ! -f "$rom" ] ; then
       echo "missing $rom" >&2
       exit 1
@@ -20,11 +22,27 @@ data:
     domain_xml=$(mktemp)
     printf '%s' "$4" > "$domain_xml"
     sed -i \
-      '/<alias name="ua-gpu-radeon-rx-7600"/i\      <rom bar="on" file="/rom/nv33.rom"/>' \
+      "/<alias name=\"ua-gpu-radeon-rx-7600\"/i\      <rom bar=\"on\" file=\"$rom\"/>" \
       "$domain_xml"
 
-    if [ "$(grep -c 'file="/rom/nv33.rom"' "$domain_xml")" -ne 1 ]; then
-      echo "failed to attach nv33-pci ROM to Radeon RX 7600" >&2
+    if [ "$(grep -c "file=\"$rom\"" "$domain_xml")" -ne 1 ]; then
+      echo "failed to attach $rom to Radeon RX 7600" >&2
+      exit 1
+    fi
+
+    # OVMF debug output (io port 0x402) -> $ovmf_log
+    if ! grep -q 'xmlns:qemu=' "$domain_xml"; then
+      sed -i 's|<domain |<domain xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" |' "$domain_xml"
+    fi
+    debugcon_args="    <qemu:arg value=\"-chardev\"/>\n    <qemu:arg value=\"file,id=ovmfdbg,path=$ovmf_log\"/>\n    <qemu:arg value=\"-device\"/>\n    <qemu:arg value=\"isa-debugcon,iobase=0x402,chardev=ovmfdbg\"/>"
+    if grep -q '<qemu:commandline>' "$domain_xml"; then
+      sed -i "/<qemu:commandline>/a\\$debugcon_args" "$domain_xml"
+    else
+      sed -i "/<\/domain>/i\  <qemu:commandline>\n$debugcon_args\n  </qemu:commandline>" "$domain_xml"
+    fi
+
+    if [ "$(grep -c 'isa-debugcon' "$domain_xml")" -ne 1 ]; then
+      echo "failed to attach OVMF debugcon" >&2
       exit 1
     fi
 

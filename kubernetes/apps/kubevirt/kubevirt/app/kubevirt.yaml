@@ -11,6 +11,8 @@ spec:
       featureGates:
         - HostDevices
         - Sidecar
+    # PVC для постоянного состояния VM (EFI NVRAM, TPM).
+    vmStateStorageClass: openebs-zfs-kingston
     imagePullPolicy: IfNotPresent
     permittedHostDevices:
       pciHostDevices:

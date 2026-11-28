@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - ./cdi-operator.yaml
   - ./cdi.yaml
+  - ./storageprofile.yaml

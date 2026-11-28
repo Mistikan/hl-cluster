@@ -1,0 +1,12 @@
+---
+# ZFS LocalPV не применяет fsGroup к RWX (fsGroupPolicy: ReadWriteOnceWithFSType),
+# а без claimPropertySets KubeVirt создаёт backend storage VM (NVRAM) как RWX.
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: StorageProfile
+metadata:
+  name: openebs-zfs-kingston
+spec:
+  claimPropertySets:
+    - accessModes:
+        - ReadWriteOnce
+      volumeMode: Filesystem

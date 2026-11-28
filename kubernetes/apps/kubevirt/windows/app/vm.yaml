@@ -25,6 +25,10 @@ spec:
           bootloader:
             efi:
               secureBoot: false
+              # Без постоянной NVRAM OVMF на каждом старте делает warm reset
+              # (Memory Type Information settings change), после которого GOP
+              # Navi 33 не поднимает вывод.
+              persistent: true
         cpu:
           cores: 4
           model: host-passthrough
