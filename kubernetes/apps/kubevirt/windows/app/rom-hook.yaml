@@ -8,7 +8,10 @@ data:
     #!/bin/sh
     set -eu
 
-    rom=/rom/nv33-pci.rom
+    # nv33.rom - full rom - ubuntu screen
+    # nv33-pci.rom - pci only rom - black screen
+
+    rom=/rom/nv33.rom
     if [ ! -f "$rom" ] ; then
       echo "missing $rom" >&2
       exit 1
@@ -17,10 +20,10 @@ data:
     domain_xml=$(mktemp)
     printf '%s' "$4" > "$domain_xml"
     sed -i \
-      '/<alias name="ua-gpu-radeon-rx-7600"/i\      <rom bar="on" file="/rom/nv33-pci.rom"/>' \
+      '/<alias name="ua-gpu-radeon-rx-7600"/i\      <rom bar="on" file="/rom/nv33.rom"/>' \
       "$domain_xml"
 
-    if [ "$(grep -c 'file="/rom/nv33-pci.rom"' "$domain_xml")" -ne 1 ]; then
+    if [ "$(grep -c 'file="/rom/nv33.rom"' "$domain_xml")" -ne 1 ]; then
       echo "failed to attach nv33-pci ROM to Radeon RX 7600" >&2
       exit 1
     fi
