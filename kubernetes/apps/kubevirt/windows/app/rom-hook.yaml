@@ -21,6 +21,14 @@ data:
 
     domain_xml=$(mktemp)
     printf '%s' "$4" > "$domain_xml"
+
+    # KubeVirt вызывает хук и для домена без hostdev (выделение hotplug-портов);
+    # ошибка на этом вызове оставляет VMI в фазе Scheduled.
+    if ! grep -q '<alias name="ua-gpu-radeon-rx-7600"' "$domain_xml"; then
+      cat "$domain_xml"
+      exit 0
+    fi
+
     sed -i \
       "/<alias name=\"ua-gpu-radeon-rx-7600\"/i\      <rom bar=\"on\" file=\"$rom\"/>" \
       "$domain_xml"
