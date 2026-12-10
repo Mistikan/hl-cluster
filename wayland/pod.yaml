@@ -1,0 +1,46 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: wayland-kiosk
+  namespace: default
+spec:
+  hostIPC: true
+  containers:
+    - name: compositor
+      image: ubuntu:24.04
+      command:
+        - /bin/bash
+        - -c
+        - sleep infinity
+      securityContext:
+        privileged: true
+      env:
+        - name: XDG_RUNTIME_DIR
+          value: /run/user/0
+        - name: WLR_BACKENDS
+          value: drm,libinput
+        - name: LIBSEAT_BACKEND
+          value: builtin
+      volumeMounts:
+        - name: dev-dri
+          mountPath: /dev/dri
+        - name: dev-input
+          mountPath: /dev/input
+        - name: tty
+          mountPath: /dev/tty2
+        - name: runtime-dir
+          mountPath: /run/user/0
+  volumes:
+    - name: dev-dri
+      hostPath:
+        path: /dev/dri
+    - name: dev-input
+      hostPath:
+        path: /dev/input
+    - name: tty
+      hostPath:
+        path: /dev/tty2
+    - name: runtime-dir
+      emptyDir:
+        medium: Memory
