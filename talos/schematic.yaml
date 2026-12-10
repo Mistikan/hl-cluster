@@ -1,4 +1,6 @@
 customization:
+  extraKernelArgs:
+    - talos.dashboard.disabled=1
   systemExtensions:
     officialExtensions:
       - siderolabs/amdgpu
